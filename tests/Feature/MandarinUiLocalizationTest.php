@@ -360,3 +360,24 @@ test('locale toggle rejects malformed or external redirects and falls back to da
     'backslash'        => ['\\evil\\path'],
     'empty string'     => [''],
 ]);
+
+test('UiLocale and DocDepartmentHelper use exact PSR-4 Support directory casing and SetUiLocale handles missing session safely', function () {
+    $appEntries = array_map('basename', glob(app_path('*'), GLOB_ONLYDIR) ?: []);
+
+    expect($appEntries)->toContain('Support')
+        ->and($appEntries)->not->toContain('support')
+        ->and(file_exists(app_path('Support/UiLocale.php')))->toBeTrue()
+        ->and(file_exists(app_path('Support/DocDepartmentHelper.php')))->toBeTrue()
+        ->and(class_exists(\App\Support\UiLocale::class))->toBeTrue()
+        ->and(class_exists(\App\Support\DocDepartmentHelper::class))->toBeTrue();
+
+    $middleware = new \App\Http\Middleware\SetUiLocale();
+    $requestWithoutSession = \Illuminate\Http\Request::create('/health-check', 'GET');
+
+    $response = $middleware->handle($requestWithoutSession, function () {
+        return response('ok');
+    });
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(\Illuminate\Support\Facades\App::getLocale())->toBe((string) config('app.locale', 'en'));
+});
