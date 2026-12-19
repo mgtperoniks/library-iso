@@ -127,7 +127,8 @@ class DocumentRelationProposalController extends Controller
                 : $targetDocuments;
         }
 
-        $semanticRoles = DocumentSemanticRole::options();
+        $uiCategories = DocumentSemanticRole::uiCategories();
+        $semanticRoles = DocumentSemanticRole::optionsForUi();
 
         return view('relations.proposals.index', compact(
             'proposals',
@@ -137,6 +138,7 @@ class DocumentRelationProposalController extends Controller
             'canCreateProposal',
             'sourceDocuments',
             'targetDocuments',
+            'uiCategories',
             'semanticRoles'
         ));
     }
@@ -195,8 +197,10 @@ class DocumentRelationProposalController extends Controller
             'status'                    => $proposal->status,
             'origin'                    => $proposal->origin,
             'proposed_relation_type'    => $proposal->proposed_relation_type,
+            'ui_category'               => $proposal->semantic_role?->uiCategory(),
+            'is_unmapped'               => $proposal->semantic_role === null,
             'semantic_role'             => $proposal->semantic_role?->value,
-            'semantic_role_label'       => $proposal->semantic_role?->label(),
+            'semantic_role_label'       => $proposal->semantic_role?->localizedLabel(),
             'semantic_role_description' => $proposal->semantic_role?->description(),
             'is_hierarchical'           => $proposal->semantic_role?->isHierarchical() ?? false,
             'evidence'               => $proposal->evidence,
@@ -225,7 +229,7 @@ class DocumentRelationProposalController extends Controller
                 'id'                  => $proposal->approvedRelation->id,
                 'relation_type'       => $proposal->approvedRelation->relation_type,
                 'semantic_role'       => $proposal->approvedRelation->semantic_role?->value,
-                'semantic_role_label' => $proposal->approvedRelation->semantic_role?->label(),
+                'semantic_role_label' => $proposal->approvedRelation->semantic_role?->localizedLabel(),
                 'archived_at'         => $proposal->approvedRelation->archived_at?->format('d M Y H:i'),
             ] : null,
             'provenance' => $proposal->origin === 'legacy_import' ? [
@@ -258,11 +262,27 @@ class DocumentRelationProposalController extends Controller
         $validated = $request->validate([
             'source_document_id'     => 'required|integer|exists:documents,id',
             'target_document_id'     => 'required|integer|exists:documents,id|different:source_document_id',
-            'proposed_relation_type' => 'required|in:references,supersedes,related',
+            'relationship_category'  => 'nullable|in:REFERENSI,STRUKTUR,PROSES',
+            'proposed_relation_type' => 'nullable|in:references,supersedes,related',
             'semantic_role'          => ['nullable', 'string', Rule::enum(DocumentSemanticRole::class)],
             'evidence'               => 'nullable|string|max:5000',
             'rationale'              => 'nullable|string|max:5000',
         ]);
+
+        $semanticRole = !empty($validated['semantic_role'])
+            ? DocumentSemanticRole::from($validated['semantic_role'])
+            : null;
+
+        if (!empty($validated['relationship_category'])) {
+            if ($semanticRole === null) {
+                return back()->withInput()->with('error', 'Detail jenis hubungan (semantic role) wajib dipilih untuk kategori tersebut.');
+            }
+            if ($semanticRole->uiCategory() !== $validated['relationship_category']) {
+                return back()->withInput()->with('error', "Semantic role {$semanticRole->value} tidak sesuai dengan kategori {$validated['relationship_category']}.");
+            }
+        }
+
+        $relationType = $validated['proposed_relation_type'] ?? ($semanticRole?->compatibleRelationType() ?? 'references');
 
         $source = Document::findOrFail($validated['source_document_id']);
         $target = Document::findOrFail($validated['target_document_id']);
@@ -274,11 +294,11 @@ class DocumentRelationProposalController extends Controller
                 actor: $request->user(),
                 sourceDocument: $source,
                 targetDocument: $target,
-                relationType: $validated['proposed_relation_type'],
+                relationType: $relationType,
                 evidence: $validated['evidence'] ?? null,
                 rationale: $validated['rationale'] ?? null,
                 ip: $request->ip(),
-                semanticRole: !empty($validated['semantic_role']) ? DocumentSemanticRole::from($validated['semantic_role']) : null
+                semanticRole: $semanticRole
             );
 
             return back()->with('success', "Usulan relasi #{$proposal->id} berhasil dibuat dan menunggu review MR.");
@@ -297,19 +317,38 @@ class DocumentRelationProposalController extends Controller
         $this->authorize('approve', DocumentRelationProposal::class);
 
         $validated = $request->validate([
-            'final_relation_type' => 'nullable|in:references,supersedes,related',
-            'final_semantic_role' => ['nullable', 'string', Rule::enum(DocumentSemanticRole::class)],
-            'review_note'         => 'nullable|string|max:5000',
+            'relationship_category' => 'nullable|in:REFERENSI,STRUKTUR,PROSES',
+            'final_relation_type'   => 'nullable|in:references,supersedes,related',
+            'final_semantic_role'   => ['nullable', 'string', Rule::enum(DocumentSemanticRole::class)],
+            'review_note'           => 'nullable|string|max:5000',
         ]);
+
+        $finalSemanticRole = !empty($validated['final_semantic_role'])
+            ? DocumentSemanticRole::from($validated['final_semantic_role'])
+            : null;
+
+        if (!empty($validated['relationship_category'])) {
+            if ($finalSemanticRole === null) {
+                return back()->with('error', 'Detail jenis hubungan (semantic role) wajib dipilih sebelum menyetujui.');
+            }
+            if ($finalSemanticRole->uiCategory() !== $validated['relationship_category']) {
+                return back()->with('error', "Semantic role {$finalSemanticRole->value} tidak sesuai dengan kategori {$validated['relationship_category']}.");
+            }
+        }
+
+        $finalRelationType = $validated['final_relation_type'] ?? null;
+        if (($finalRelationType === null || $finalRelationType === '') && $finalSemanticRole !== null) {
+            $finalRelationType = $finalSemanticRole->compatibleRelationType();
+        }
 
         try {
             $official = $this->workflowService->approveProposal(
                 actor: $request->user(),
                 proposal: $proposal,
-                finalRelationType: $validated['final_relation_type'] ?? null,
+                finalRelationType: $finalRelationType,
                 reviewNote: $validated['review_note'] ?? null,
                 ip: $request->ip(),
-                finalSemanticRole: !empty($validated['final_semantic_role']) ? DocumentSemanticRole::from($validated['final_semantic_role']) : null
+                finalSemanticRole: $finalSemanticRole
             );
 
             return back()->with('success', "Proposal #{$proposal->id} disetujui (Official Relation #{$official->id}).");

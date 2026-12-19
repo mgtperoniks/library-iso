@@ -37,7 +37,7 @@ class ObjectiveController extends Controller
         }
 
         $periods = QualityObjectivePeriod::orderByDesc('year')->get();
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::selectableFor($objective->department_id);
 
         $query = QualityObjective::with(['period', 'department', 'pic']);
 
@@ -104,9 +104,9 @@ class ObjectiveController extends Controller
         $periods = QualityObjectivePeriod::whereIn('status', ['draft', 'active'])->orderByDesc('year')->get();
         
         if ($user->hasAnyRole(['kabag'])) {
-            $departments = Department::where('id', $user->department_id)->get();
+            $departments = Department::where('id', $user->department_id)->active()->get();
         } else {
-            $departments = Department::orderBy('code')->get();
+            $departments = Department::active()->orderBy('code')->get();
         }
 
         // Fetch all users for PIC selection
@@ -198,7 +198,7 @@ class ObjectiveController extends Controller
         }
 
         $periods = QualityObjectivePeriod::orderByDesc('year')->get();
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::selectableFor($objective->department_id);
         $users = \App\Models\User::orderBy('name')->get();
 
         return view('quality-objectives.objectives.edit', compact('objective', 'periods', 'departments', 'users'));

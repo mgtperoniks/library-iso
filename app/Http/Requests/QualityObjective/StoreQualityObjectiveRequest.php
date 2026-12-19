@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\QualityObjective;
 
+use App\Rules\AssignableDepartment;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreQualityObjectiveRequest extends FormRequest
@@ -21,7 +22,7 @@ class StoreQualityObjectiveRequest extends FormRequest
     {
         return [
             'period_id' => ['required', 'integer', 'exists:quality_objective_periods,id'],
-            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'department_id' => ['required', 'integer', new AssignableDepartment()],
             'process_name' => ['required', 'string', 'max:150'],
             'objective_statement' => ['required', 'string'],
             'kpi_indicator' => ['required', 'string', 'max:200'],

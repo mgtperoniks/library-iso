@@ -263,20 +263,28 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::resource('measurement-assets', \App\Http\Controllers\MeasurementAssetController::class);
-});
 
-/*
-|--------------------------------------------------------------------------
-| Departments (public)
-|--------------------------------------------------------------------------
-|
-| These routes are intentionally public so they can be referenced without auth.
-| Move them inside the auth group if you want protection.
-|
-*/
-Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
-Route::get('/departments/{department}', [DepartmentController::class, 'show'])
-    ->whereNumber('department')->name('departments.show');
+    /*
+    |--------------------------------------------------------------------------
+    | Departments (authenticated administration & read)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('departments')->name('departments.')->group(function () {
+        Route::get('',                          [DepartmentController::class, 'index'])->name('index');
+        Route::get('create',                    [DepartmentController::class, 'create'])->name('create');
+        Route::post('',                         [DepartmentController::class, 'store'])->name('store');
+        Route::get('{department}',              [DepartmentController::class, 'show'])
+            ->whereNumber('department')->name('show');
+        Route::get('{department}/edit',         [DepartmentController::class, 'edit'])
+            ->whereNumber('department')->name('edit');
+        Route::put('{department}',              [DepartmentController::class, 'update'])
+            ->whereNumber('department')->name('update');
+        Route::post('{department}/deactivate',  [DepartmentController::class, 'deactivate'])
+            ->whereNumber('department')->name('deactivate');
+        Route::post('{department}/reactivate',  [DepartmentController::class, 'reactivate'])
+            ->whereNumber('department')->name('reactivate');
+    });
+});
 
 /*
 |--------------------------------------------------------------------------

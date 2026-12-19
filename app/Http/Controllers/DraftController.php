@@ -85,7 +85,7 @@ class DraftController extends Controller
         if (! $canEdit) abort(403);
 
         // Prepare related lists required by form: departments, categories
-        $departments = \App\Models\Department::orderBy('code')->get();
+        $departments = \App\Models\Department::selectableFor($version->document?->department_id);
         $categories = [];
         if (class_exists(\App\Models\Category::class)) {
             $categories = \App\Models\Category::orderBy('name')->get();

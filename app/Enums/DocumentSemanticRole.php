@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Support\UiLocale;
+
 enum DocumentSemanticRole: string
 {
     case GOVERNS_DOCUMENT = 'governs_document';
@@ -58,6 +60,72 @@ enum DocumentSemanticRole: string
             self::REFERENCES_STANDARD => 'Document that cites an external normative standard (e.g. ISO, ASTM, JIS, SNI).',
             self::USES_EXTERNAL_DOCUMENT => 'Document that uses or relies upon an external document (DE).',
         };
+    }
+
+    public function uiCategory(): string
+    {
+        return match ($this) {
+            self::GOVERNS_DOCUMENT, self::STRUCTURAL_PARENT_OF => 'STRUKTUR',
+            self::SUPPORTS_PROCESS, self::ASSIGNS_RESPONSIBILITY, self::RELATED_DOCUMENT => 'PROSES',
+            self::REFERENCES_DOCUMENT, self::REFERENCES_STANDARD, self::USES_FORM, self::USES_EXTERNAL_DOCUMENT => 'REFERENSI',
+        };
+    }
+
+    public function indonesianLabel(): string
+    {
+        return match ($this) {
+            self::GOVERNS_DOCUMENT => 'Menaungi / mengatur dokumen',
+            self::STRUCTURAL_PARENT_OF => 'Dokumen induk dari',
+            self::USES_FORM => 'Menggunakan formulir',
+            self::REFERENCES_DOCUMENT => 'Merujuk dokumen',
+            self::ASSIGNS_RESPONSIBILITY => 'Menetapkan tanggung jawab',
+            self::SUPPORTS_PROCESS => 'Mendukung proses',
+            self::RELATED_DOCUMENT => 'Dokumen terkait (sejajar)',
+            self::REFERENCES_STANDARD => 'Mengacu pada standar',
+            self::USES_EXTERNAL_DOCUMENT => 'Menggunakan dokumen eksternal',
+        };
+    }
+
+    public function localizedLabel(): string
+    {
+        return UiLocale::semanticRole($this->value, $this->indonesianLabel()) ?? $this->indonesianLabel();
+    }
+
+    public static function uiCategories(): array
+    {
+        return [
+            [
+                'code' => 'REFERENSI',
+                'label' => UiLocale::t('relation_categories.REFERENSI', 'Referensi Dokumen'),
+                'description' => UiLocale::t('relation_categories.REFERENSI_desc', 'Dokumen yang merujuk dokumen lain, standar, formulir, atau dokumen eksternal.'),
+            ],
+            [
+                'code' => 'STRUKTUR',
+                'label' => UiLocale::t('relation_categories.STRUKTUR', 'Struktur Dokumen'),
+                'description' => UiLocale::t('relation_categories.STRUKTUR_desc', 'Hubungan hierarki induk-anak atau naungan kebijakan antar dokumen.'),
+            ],
+            [
+                'code' => 'PROSES',
+                'label' => UiLocale::t('relation_categories.PROSES', 'Hubungan Proses'),
+                'description' => UiLocale::t('relation_categories.PROSES_desc', 'Hubungan dukungan proses, penetapan tanggung jawab, atau keterkaitan sejajar.'),
+            ],
+        ];
+    }
+
+    public static function optionsForUi(): array
+    {
+        return array_map(
+            static fn (self $role) => [
+                'value' => $role->value,
+                'category' => $role->uiCategory(),
+                'label' => $role->localizedLabel(),
+                'indonesian_label' => $role->indonesianLabel(),
+                'description' => $role->description(),
+                'compatible_relation_type' => $role->compatibleRelationType(),
+                'is_hierarchical' => $role->isHierarchical(),
+            ],
+            self::cases()
+        );
     }
 
     public static function structuralValues(): array

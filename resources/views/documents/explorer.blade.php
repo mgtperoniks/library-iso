@@ -53,6 +53,68 @@
   .badge-pill {
     display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
   }
+  .exp-table {
+    width: 100%;
+    max-width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+  .exp-table th,
+  .exp-table td {
+    padding: 10px 10px;
+    vertical-align: middle;
+    box-sizing: border-box;
+  }
+  .exp-col-code { white-space: nowrap; }
+  .exp-col-title { min-width: 160px; word-break: break-word; overflow-wrap: anywhere; }
+  .exp-col-action { white-space: nowrap; text-align: right; width: 1%; }
+  .exp-detail-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 6px 14px; background: #1d4ed8; color: #fff; border-radius: 999px;
+    font-weight: 600; text-decoration: none; font-size: 0.82rem; white-space: nowrap;
+    flex-shrink: 0;
+  }
+  @media (max-width: 1120px) {
+    .exp-card { padding: 16px !important; }
+    .exp-table th, .exp-table td { padding: 8px 6px; }
+  }
+  @media (max-width: 960px) {
+    .exp-table-wrap { overflow-x: visible; }
+    .exp-table, .exp-table tbody, .exp-table tr, .exp-table td {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .exp-table thead { display: none; }
+    .exp-table tr {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .exp-table td {
+      padding: 4px 0;
+      text-align: left !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      white-space: normal !important;
+    }
+    .exp-table td[data-label]::before {
+      content: attr(data-label) ": ";
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .exp-col-action {
+      margin-top: 8px;
+      padding-top: 8px !important;
+      border-top: 1px solid #f1f5f9;
+      text-align: right !important;
+    }
+  }
 </style>
 
 <div style="width:100%;max-width:none;margin:0;padding:0;box-sizing:border-box;">
@@ -212,16 +274,16 @@
 
     {{-- Inventory Table --}}
     <div class="exp-table-wrap">
-      <table style="width:100%;border-collapse:collapse;min-width:1050px;">
+      <table class="exp-table">
         <thead>
           <tr style="text-align:left;border-bottom:2px solid #e2e8f0;background:#f8fafc;">
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.doc_code', 'Doc Code') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.doc_title', 'Title') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.category', 'Category') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.department', 'Department') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.active_version', 'Active Version') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.readiness', 'Readiness') }}</th>
-            <th style="padding:12px;font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;text-align:right;">{{ \App\Support\UiLocale::t('labels.action', 'Action') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.doc_code', 'Doc Code') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.doc_title', 'Title') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.category', 'Category') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.department', 'Department') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.active_version', 'Active Version') }}</th>
+            <th style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.readiness', 'Readiness') }}</th>
+            <th class="exp-col-action" style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;">{{ \App\Support\UiLocale::t('labels.action', 'Action') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -232,35 +294,37 @@
               $hasText = $ver && ((int)($ver->has_plain_text ?? 0) === 1 || (int)($ver->has_pasted_text ?? 0) === 1);
             @endphp
             <tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:10px 12px;font-weight:600;color:#0f172a;font-family:Consolas,Monaco,monospace;font-size:0.88rem;white-space:nowrap;">
+              <td class="exp-col-code" data-label="{{ \App\Support\UiLocale::t('labels.doc_code', 'Doc Code') }}" style="font-weight:600;color:#0f172a;font-family:Consolas,Monaco,monospace;font-size:0.86rem;">
                 {{ $d->doc_code }}
               </td>
-              <td style="padding:10px 12px;max-width:340px;">
-                <a href="{{ route('documents.show', $d->id) }}" style="color:#2563eb;text-decoration:none;font-weight:600;font-size:0.9rem;">
+              <td class="exp-col-title" data-label="{{ \App\Support\UiLocale::t('labels.doc_title', 'Title') }}">
+                <a href="{{ route('documents.show', $d->id) }}" style="color:#2563eb;text-decoration:none;font-weight:600;font-size:0.88rem;">
                   {{ $d->title }}
                 </a>
               </td>
-              <td style="padding:10px 12px;">
+              <td data-label="{{ \App\Support\UiLocale::t('labels.category', 'Category') }}">
                 @if($cat)
                   <span class="badge-pill" style="background:#eef2ff;color:#3730a3;">{{ $cat->code }}</span>
                 @else
                   <span class="badge-pill" style="background:#f1f5f9;color:#64748b;">NONE</span>
                 @endif
               </td>
-              <td style="padding:10px 12px;">
+              <td data-label="{{ \App\Support\UiLocale::t('labels.department', 'Department') }}">
                 <span class="badge-pill" style="background:#f1f5f9;color:#334155;">{{ $d->department->code ?? '-' }}</span>
               </td>
-              <td style="padding:10px 12px;white-space:nowrap;">
-                @if($ver)
-                  <span style="font-weight:600;color:#0f172a;font-size:0.86rem;">{{ $ver->version_label }}</span>
-                  <span class="badge-pill" style="margin-left:4px;background:{{ $ver->status === 'approved' ? '#dcfce7' : '#fef3c7' }};color:{{ $ver->status === 'approved' ? '#166534' : '#92400e' }};">
-                    {{ \App\Support\UiLocale::status($ver->status, ucfirst($ver->status)) }}
-                  </span>
-                @else
-                  <span class="badge-pill" style="background:#fee2e2;color:#991b1b;">{{ \App\Support\UiLocale::status('no_version', 'NO_VERSION') }}</span>
-                @endif
+              <td data-label="{{ \App\Support\UiLocale::t('labels.active_version', 'Active Version') }}">
+                <div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  @if($ver)
+                    <span style="font-weight:600;color:#0f172a;font-size:0.85rem;">{{ $ver->version_label }}</span>
+                    <span class="badge-pill" style="background:{{ $ver->status === 'approved' ? '#dcfce7' : '#fef3c7' }};color:{{ $ver->status === 'approved' ? '#166534' : '#92400e' }};">
+                      {{ \App\Support\UiLocale::status($ver->status, ucfirst($ver->status)) }}
+                    </span>
+                  @else
+                    <span class="badge-pill" style="background:#fee2e2;color:#991b1b;">{{ \App\Support\UiLocale::status('no_version', 'NO_VERSION') }}</span>
+                  @endif
+                </div>
               </td>
-              <td style="padding:10px 12px;">
+              <td data-label="{{ \App\Support\UiLocale::t('labels.readiness', 'Readiness') }}">
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                   @if($d->pdf_state === 'exists')
                     <span class="badge-pill" style="background:#dcfce7;color:#166534;">PDF: Ditemukan</span>
@@ -279,8 +343,8 @@
                   @endif
                 </div>
               </td>
-              <td style="padding:10px 12px;text-align:right;white-space:nowrap;">
-                <a href="{{ route('documents.show', $d->id) }}" style="display:inline-block;padding:6px 14px;background:#1d4ed8;color:#fff;border-radius:999px;font-weight:600;text-decoration:none;font-size:0.82rem;">
+              <td class="exp-col-action">
+                <a href="{{ route('documents.show', $d->id) }}" class="exp-detail-btn">
                   Detail
                 </a>
               </td>

@@ -149,6 +149,26 @@
     .iso-nav-link.active .material-symbols-outlined {
       color: #004ac6;
     }
+    .iso-nav-sub {
+      display: none;
+      flex-direction: column;
+      padding-left: 26px;
+    }
+    .iso-nav-sub.is-open {
+      display: flex;
+    }
+    .iso-nav-sub .iso-nav-link {
+      padding: 6px 16px 6px 18px;
+      font-size: 12px;
+      color: #5b6070;
+    }
+    .iso-nav-parent .iso-nav-chevron {
+      font-size: 16px;
+      transition: transform 0.18s ease;
+    }
+    .iso-nav-parent[aria-expanded="true"] .iso-nav-chevron {
+      transform: rotate(180deg);
+    }
 
     /* Sidebar footer (user section) */
     .iso-sidebar-footer {
@@ -372,7 +392,9 @@
       html.iso-sidebar-collapsed .iso-sidebar-brand-text,
       html.iso-sidebar-collapsed .iso-nav-group-label,
       html.iso-sidebar-collapsed .iso-nav-text,
-      html.iso-sidebar-collapsed .iso-nav-badge {
+      html.iso-sidebar-collapsed .iso-nav-badge,
+      html.iso-sidebar-collapsed .iso-nav-chevron,
+      html.iso-sidebar-collapsed .iso-nav-sub {
         display: none;
       }
       html.iso-sidebar-collapsed .iso-nav-link,
@@ -447,20 +469,23 @@
       </button>
     </div>
 
-    {{-- MAIN group --}}
+    {{-- OVERVIEW --}}
     <div class="iso-nav-group">
-      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_main', 'Main') }}</span>
-
       <a href="{{ route('dashboard.index') }}"
          class="iso-nav-link {{ request()->routeIs('dashboard.*') ? 'active' : '' }}">
         <span class="material-symbols-outlined">dashboard</span>
         <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.dashboard', 'Dashboard') }}</span>
       </a>
+    </div>
+
+    {{-- 01 — DOCUMENT CONTROL --}}
+    <div class="iso-nav-group">
+      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_document_control', '01 — Pengendalian Dokumen') }}</span>
 
       <a href="{{ route('documents.index') }}"
          class="iso-nav-link {{ (request()->routeIs('documents.*') && !request()->routeIs('documents.explorer') && !request()->routeIs('documents.graph*')) || request()->routeIs('versions.*') ? 'active' : '' }}">
         <span class="material-symbols-outlined">description</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.documents', 'Documents') }}</span>
+        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.documents', 'Dokumen Aktif') }}</span>
       </a>
 
       <a href="{{ route('documents.explorer') }}"
@@ -487,7 +512,7 @@
              style="justify-content:space-between;">
             <span style="display:inline-flex;align-items:center;gap:10px;">
               <span class="material-symbols-outlined">hub</span>
-              <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.relationship_review', 'Relationship Review') }}</span>
+              <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.relationship_review', 'Review Hubungan') }}</span>
             </span>
             @if($scopedRelPending > 0)
               <span class="iso-nav-badge" style="background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;">
@@ -503,7 +528,7 @@
           <a href="{{ route('drafts.index') }}"
              class="iso-nav-link {{ request()->routeIs('drafts.*') ? 'active' : '' }}">
             <span class="material-symbols-outlined">edit_document</span>
-            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.draft_container', 'Draft Container') }}</span>
+            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.draft_container', 'Wadah Draf') }}</span>
           </a>
         @endif
       @endauth
@@ -513,7 +538,7 @@
           <a href="{{ route('approval.index') }}"
              class="iso-nav-link {{ request()->routeIs('approval.*') ? 'active' : '' }}">
             <span class="material-symbols-outlined">task_alt</span>
-            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.approval_queue', 'Approval Queue') }}</span>
+            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.approval_queue', 'Antrean Persetujuan') }}</span>
           </a>
         @endif
       @endauth
@@ -523,89 +548,104 @@
           <a href="{{ route('reviews.due') }}"
              class="iso-nav-link {{ request()->routeIs('reviews.*') ? 'active' : '' }}">
             <span class="material-symbols-outlined">fact_check</span>
-            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.review_program', 'Review Program') }}</span>
+            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.review_program', 'Program Tinjauan Dokumen') }}</span>
           </a>
         @endif
       @endauth
     </div>
 
-    {{-- ADMINISTRATION group --}}
+    {{-- 02 — QMS MANAGEMENT --}}
+    @php $qoActive = request()->routeIs('quality-objectives.*'); @endphp
     <div class="iso-nav-group">
-      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_administration', 'Administration') }}</span>
+      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_qms_management', '02 — Manajemen Mutu') }}</span>
 
-      <a href="{{ route('categories.index') }}"
-         class="iso-nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">folder_open</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.categories', 'Categories') }}</span>
-      </a>
-
-      <a href="{{ route('departments.index') }}"
-         class="iso-nav-link {{ request()->routeIs('departments.*') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">corporate_fare</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.departments', 'Departments') }}</span>
-      </a>
+      <button type="button"
+              id="qo-submenu-toggle"
+              class="iso-nav-link iso-nav-parent {{ $qoActive ? 'active' : '' }}"
+              aria-expanded="{{ $qoActive ? 'true' : 'false' }}"
+              aria-controls="qo-submenu"
+              title="{{ \App\Support\UiLocale::t('nav.quality_objectives', 'Sasaran Mutu') }}"
+              style="width:100%;background:{{ $qoActive ? '#d5e3fc' : 'transparent' }};border-top:none;border-right:none;border-bottom:none;cursor:pointer;justify-content:space-between;text-align:left;">
+        <span style="display:inline-flex;align-items:center;gap:10px;min-width:0;">
+          <span class="material-symbols-outlined">track_changes</span>
+          <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.quality_objectives', 'Sasaran Mutu') }}</span>
+        </span>
+        <span class="material-symbols-outlined iso-nav-chevron">expand_more</span>
+      </button>
+      <div id="qo-submenu" class="iso-nav-sub {{ $qoActive ? 'is-open' : '' }}">
+        <a href="{{ route('quality-objectives.dashboard') }}"
+           class="iso-nav-link {{ request()->routeIs('quality-objectives.dashboard') ? 'active' : '' }}">
+          <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.qms_dashboard', 'Dashboard QMS') }}</span>
+        </a>
+        <a href="{{ route('quality-objectives.objectives.index') }}"
+           class="iso-nav-link {{ request()->routeIs('quality-objectives.objectives.*') || request()->routeIs('quality-objectives.action-plans.*') || request()->routeIs('quality-objectives.monitorings.*') ? 'active' : '' }}">
+          <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.quality_objectives_list', 'Daftar Sasaran') }}</span>
+        </a>
+        <a href="{{ route('quality-objectives.periods.index') }}"
+           class="iso-nav-link {{ request()->routeIs('quality-objectives.periods.*') ? 'active' : '' }}">
+          <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.quality_periods', 'Periode Sasaran') }}</span>
+        </a>
+      </div>
     </div>
 
-    {{-- COMPLIANCE group --}}
+    {{-- 03 — MONITORING & MEASUREMENT --}}
     <div class="iso-nav-group">
-      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_compliance', 'Compliance') }}</span>
-
-      @auth
-        @if(auth()->user()->hasAnyRole(['mr','director']))
-          <a href="{{ route('audit.index') }}"
-             class="iso-nav-link {{ request()->routeIs('audit.*') ? 'active' : '' }}">
-            <span class="material-symbols-outlined">manage_search</span>
-            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.audit_trail', 'Audit Trail') }}</span>
-          </a>
-        @endif
-
-        @if(auth()->user()->hasAnyRole(['admin','mr','director']))
-          <a href="{{ route('distribution.index') }}"
-             class="iso-nav-link {{ request()->routeIs('distribution.*') ? 'active' : '' }}">
-            <span class="material-symbols-outlined">assignment_ind</span>
-            <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.distribution_register', 'Distribution Register') }}</span>
-          </a>
-        @endif
-      @endauth
-
-      <a href="{{ route('recycle.index') }}"
-         class="iso-nav-link {{ request()->routeIs('recycle.*') || request()->routeIs('revision.*') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">delete_sweep</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.recycle_bin', 'Recycle Bin') }}</span>
-      </a>
-    </div>
-
-    {{-- MEASUREMENT group --}}
-    <div class="iso-nav-group">
-      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_measurement', 'Measurement') }}</span>
+      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_monitoring_measurement', '03 — Pemantauan & Pengukuran') }}</span>
 
       <a href="{{ route('measurement-assets.index') }}"
          class="iso-nav-link {{ request()->routeIs('measurement-assets.*') ? 'active' : '' }}">
         <span class="material-symbols-outlined">monitoring</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.measurement_resources', 'Monitoring & Measuring Resources') }}</span>
+        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.measurement_resources', 'Aset Pengukuran') }}</span>
       </a>
     </div>
 
-    {{-- QUALITY MANAGEMENT group --}}
+    {{-- 04 — COMPLIANCE & RECORDS --}}
+    @auth
+      @if(auth()->user()->hasAnyRole(['admin','mr','director']))
+        <div class="iso-nav-group">
+          <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_compliance_records', '04 — Kepatuhan & Rekaman') }}</span>
+
+          @if(auth()->user()->hasAnyRole(['mr','director']))
+            <a href="{{ route('audit.index') }}"
+               class="iso-nav-link {{ request()->routeIs('audit.*') ? 'active' : '' }}">
+              <span class="material-symbols-outlined">manage_search</span>
+              <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.audit_trail', 'Jejak Audit') }}</span>
+            </a>
+          @endif
+
+          @if(auth()->user()->hasAnyRole(['admin','mr','director']))
+            <a href="{{ route('distribution.index') }}"
+               class="iso-nav-link {{ request()->routeIs('distribution.*') ? 'active' : '' }}">
+              <span class="material-symbols-outlined">assignment_ind</span>
+              <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.distribution_register', 'Daftar Distribusi') }}</span>
+            </a>
+          @endif
+
+          @if(auth()->user()->hasAnyRole(['admin','mr','director']))
+            <a href="{{ route('recycle.index') }}"
+               class="iso-nav-link {{ request()->routeIs('recycle.*') || request()->routeIs('revision.*') ? 'active' : '' }}">
+              <span class="material-symbols-outlined">delete_sweep</span>
+              <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.recycle_bin', 'Tempat Sampah') }}</span>
+            </a>
+          @endif
+        </div>
+      @endif
+    @endauth
+
+    {{-- 05 — SYSTEM ADMINISTRATION --}}
     <div class="iso-nav-group">
-      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_quality_management', 'Quality Management') }}</span>
+      <span class="iso-nav-group-label">{{ \App\Support\UiLocale::t('nav.group_system_administration', '05 — Administrasi Sistem') }}</span>
 
-      <a href="{{ route('quality-objectives.dashboard') }}"
-         class="iso-nav-link {{ request()->routeIs('quality-objectives.dashboard') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">monitoring</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.qms_dashboard', 'QMS Dashboard') }}</span>
+      <a href="{{ route('departments.index') }}"
+         class="iso-nav-link {{ request()->routeIs('departments.*') ? 'active' : '' }}">
+        <span class="material-symbols-outlined">corporate_fare</span>
+        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.departments', 'Departemen') }}</span>
       </a>
 
-      <a href="{{ route('quality-objectives.objectives.index') }}"
-         class="iso-nav-link {{ request()->routeIs('quality-objectives.objectives.*') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">track_changes</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.quality_objectives', 'Quality Objectives') }}</span>
-      </a>
-
-      <a href="{{ route('quality-objectives.periods.index') }}"
-         class="iso-nav-link {{ request()->routeIs('quality-objectives.periods.*') ? 'active' : '' }}">
-        <span class="material-symbols-outlined">calendar_today</span>
-        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.quality_periods', 'Periode Sasaran') }}</span>
+      <a href="{{ route('categories.index') }}"
+         class="iso-nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+        <span class="material-symbols-outlined">folder_open</span>
+        <span class="iso-nav-text">{{ \App\Support\UiLocale::t('nav.categories', 'Kategori Dokumen') }}</span>
       </a>
     </div>
 
@@ -737,6 +777,15 @@
         window.dispatchEvent(new CustomEvent('iso-sidebar-toggled', { detail: { collapsed: collapsed } }));
         window.dispatchEvent(new Event('resize'));
       }, 240);
+    });
+  }
+
+  var qoToggle = document.getElementById('qo-submenu-toggle');
+  var qoSubmenu = document.getElementById('qo-submenu');
+  if (qoToggle && qoSubmenu) {
+    qoToggle.addEventListener('click', function () {
+      var isOpen = qoSubmenu.classList.toggle('is-open');
+      qoToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
   }
 }());

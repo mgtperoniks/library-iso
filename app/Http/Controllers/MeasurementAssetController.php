@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MeasurementAsset;
 use App\Models\Department;
 use App\Models\User;
+use App\Rules\AssignableDepartment;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -83,7 +84,7 @@ class MeasurementAssetController extends Controller
      */
     public function create()
     {
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::active()->orderBy('code')->get();
         $users = User::orderBy('name')->get();
 
         $categories = ['Dimensional', 'Pressure', 'Temperature', 'Mass', 'Chemical', 'Viscosity', 'Electrical', 'Hardness', 'Other'];
@@ -104,7 +105,7 @@ class MeasurementAssetController extends Controller
             'equipment_name' => 'required|string|max:255',
             'equipment_category' => 'required|string|in:Dimensional,Pressure,Temperature,Mass,Chemical,Viscosity,Electrical,Hardness,Other',
             'equipment_type' => 'required|string|in:Master Reference,Working Equipment,Reference Standard,Inspection Equipment',
-            'department_id' => 'nullable|exists:departments,id',
+            'department_id' => ['nullable', 'integer', new AssignableDepartment()],
             'owner_id' => 'nullable|exists:users,id',
             'location' => 'nullable|string|max:255',
             'provider' => 'nullable|string|max:255',
@@ -140,7 +141,7 @@ class MeasurementAssetController extends Controller
     public function edit($id)
     {
         $asset = MeasurementAsset::findOrFail($id);
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::selectableFor($asset->department_id);
         $users = User::orderBy('name')->get();
 
         $categories = ['Dimensional', 'Pressure', 'Temperature', 'Mass', 'Chemical', 'Viscosity', 'Electrical', 'Hardness', 'Other'];
@@ -162,7 +163,7 @@ class MeasurementAssetController extends Controller
             'equipment_name' => 'required|string|max:255',
             'equipment_category' => 'required|string|in:Dimensional,Pressure,Temperature,Mass,Chemical,Viscosity,Electrical,Hardness,Other',
             'equipment_type' => 'required|string|in:Master Reference,Working Equipment,Reference Standard,Inspection Equipment',
-            'department_id' => 'nullable|exists:departments,id',
+            'department_id' => ['nullable', 'integer', new AssignableDepartment($asset->department_id)],
             'owner_id' => 'nullable|exists:users,id',
             'location' => 'nullable|string|max:255',
             'provider' => 'nullable|string|max:255',

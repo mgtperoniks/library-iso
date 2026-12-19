@@ -7,24 +7,41 @@
   <div style="background:#fff;border-radius:12px;padding:18px;box-shadow:0 8px 20px rgba(20,40,80,0.04);">
 
     {{-- Header --}}
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;">
       <div>
-        <h2 style="margin:0;font-size:1.4rem;">{{ $department->code }} — {{ $department->name }}</h2>
-        <div style="color:#6b7280;margin-top:6px;">
-          PIC:
-          @if(method_exists($department,'manager') && $department->relationLoaded('manager') && $department->manager)
-            {{ $department->manager->name }}{{ $department->manager->email ? ' — ' . $department->manager->email : '' }}
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2 style="margin:0;font-size:1.4rem;">{{ $department->code }} — {{ \App\Support\UiLocale::department($department->code, $department->name) }}</h2>
+          @if($department->is_active)
+            <span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">
+              {{ \App\Support\UiLocale::t('departments_page.active', 'Aktif') }}
+            </span>
           @else
-            {{ $department->pic_name ?? '-' }}
+            <span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;background:#fee2e2;color:#991b1b;">
+              {{ \App\Support\UiLocale::t('departments_page.inactive', 'Nonaktif') }}
+            </span>
           @endif
+        </div>
+        @if($department->description)
+          <div style="color:#475569;font-size:0.88rem;margin-top:4px;">{{ $department->description }}</div>
+        @endif
+        <div style="color:#6b7280;margin-top:6px;">
+          {{ \App\Support\UiLocale::t('departments_page.pic', 'Manager / PIC') }}:
+          {{ $department->manager?->name ?? $department->pic_name ?? ($picList[$department->code] ?? '-') }}
         </div>
       </div>
 
-      <div style="text-align:right;">
-        <div style="color:#6b7280;">Active documents: <strong>{{ $activeCount ?? 0 }}</strong></div>
-        <a href="{{ route('documents.index') }}?department={{ $department->id }}" style="display:inline-block;margin-top:8px;padding:8px 12px;border-radius:8px;background:#1e88ff;color:#fff;text-decoration:none;font-weight:600;">
-          Browse Documents
-        </a>
+      <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+        <div style="color:#6b7280;">{{ \App\Support\UiLocale::t('departments_page.active_docs', 'Dokumen Aktif') }}: <strong>{{ $activeCount ?? 0 }}</strong></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          @if(!empty($canManage))
+            <a href="{{ route('departments.edit', $department->id) }}" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;text-decoration:none;font-weight:600;font-size:0.86rem;">
+              {{ \App\Support\UiLocale::t('departments_page.edit', 'Edit') }}
+            </a>
+          @endif
+          <a href="{{ route('documents.index') }}?department={{ $department->code }}" style="display:inline-block;padding:8px 12px;border-radius:8px;background:#1e88ff;color:#fff;text-decoration:none;font-weight:600;font-size:0.86rem;">
+            Browse Documents
+          </a>
+        </div>
       </div>
     </div>
 
@@ -45,15 +62,17 @@
       }
 
       // helper for status badge html
-      function statusBadge($status) {
-          $s = strtolower((string) $status);
-          if ($s === 'approved' || $s === 'published') {
-              return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#10b981;color:#fff;font-weight:600;">' . e($status) . '</span>';
+      if (! function_exists('statusBadge')) {
+          function statusBadge($status) {
+              $s = strtolower((string) $status);
+              if ($s === 'approved' || $s === 'published') {
+                  return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#10b981;color:#fff;font-weight:600;">' . e($status) . '</span>';
+              }
+              if ($s === 'rejected') {
+                  return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#ef4444;color:#fff;font-weight:600;">' . e($status) . '</span>';
+              }
+              return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#f59e0b;color:#fff;font-weight:600;">' . e($status) . '</span>';
           }
-          if ($s === 'rejected') {
-              return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#ef4444;color:#fff;font-weight:600;">' . e($status) . '</span>';
-          }
-          return '<span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#f59e0b;color:#fff;font-weight:600;">' . e($status) . '</span>';
       }
     @endphp
 

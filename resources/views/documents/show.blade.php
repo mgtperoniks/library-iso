@@ -149,7 +149,7 @@
 
     // Fallbacks
     try {
-        $departments = $departments ?? (\App\Models\Department::orderBy('code')->get() ?? collect());
+        $departments = $departments ?? (\App\Models\Department::selectableFor($document->department_id ?? null) ?? collect());
     } catch (\Throwable $e) {
         $departments = collect();
     }

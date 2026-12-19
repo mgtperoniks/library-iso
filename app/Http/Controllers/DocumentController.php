@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\DocumentVersionTranslation;
+use App\Rules\AssignableDepartment;
 use App\Services\DocumentTranslationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class DocumentController extends Controller
 
     public function create()
     {
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::active()->orderBy('code')->get();
         $categories = class_exists(\App\Models\Category::class) ? \App\Models\Category::orderBy('name')->get() : [];
         return view('documents.create', compact('departments', 'categories'));
     }
@@ -64,7 +65,7 @@ class DocumentController extends Controller
     public function edit($id)
     {
         $document = Document::findOrFail($id);
-        $departments = Department::orderBy('code')->get();
+        $departments = Department::selectableFor($document->department_id);
         $categories = class_exists(\App\Models\Category::class) ? \App\Models\Category::orderBy('name')->get() : [];
         return view('documents.edit', compact('document', 'departments', 'categories'));
     }
@@ -97,7 +98,7 @@ class DocumentController extends Controller
         'doc_code'                => 'required|string|max:120|unique:documents,doc_code',
         'title'                   => 'required|string|max:255',
         'category_id'             => $categoryRule,
-        'department_id'           => 'required|integer|exists:departments,id',
+        'department_id'           => ['required', 'integer', new AssignableDepartment()],
         'file'                    => 'nullable|file|mimes:pdf|max:51200',
         'master_file'             => 'nullable|file|mimes:doc,docx,xls,xlsx|max:102400',
         'pasted_text'             => 'required|string|max:800000',
@@ -218,7 +219,7 @@ class DocumentController extends Controller
         $validated = $request->validate([
             'doc_code'         => 'nullable|string|max:80',
             'title'            => 'required|string|max:255',
-            'department_id'    => 'required|integer|exists:departments,id',
+            'department_id'    => ['required', 'integer', new AssignableDepartment($document->department_id)],
             'category_id'      => 'nullable|integer|exists:categories,id',
             'version_id'       => 'nullable|integer|exists:document_versions,id',
             'version_label'    => 'required|string|max:50',
@@ -438,7 +439,7 @@ class DocumentController extends Controller
             'document_id'    => 'nullable|integer',
             'doc_code'       => 'nullable|string|max:80',
             'title'          => 'required|string|max:255',
-            'department_id'  => 'required|integer|exists:departments,id',
+            'department_id'  => ['required', 'integer', new AssignableDepartment(!empty($request->input('document_id')) ? Document::find((int) $request->input('document_id'))?->department_id : null)],
             'change_note'    => 'nullable|string|max:2000',
             'signed_by'      => 'nullable|string|max:255',
             'signed_at'      => 'nullable|date',

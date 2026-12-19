@@ -41,7 +41,7 @@ test('default mode preserves original UI and shows Mandarin toggle button', func
         ->assertSee('Daftar Dokumen')
         ->assertSee('Document Explorer')
         ->assertSee('繁體中文')
-        ->assertDontSee('文件清單');
+        ->assertDontSee('現行文件');
 });
 
 test('locale toggle requires auth, switches session mode without DB writes, and prevents open redirects', function () {
@@ -102,7 +102,7 @@ test('mandarin mode translates sidebar and controlled metadata while preserving 
         ->get(route('documents.index'))
         ->assertOk()
         ->assertSee('Default Mode')
-        ->assertSee('文件清單')
+        ->assertSee('現行文件')
         ->assertSee('文件總覽')
         ->assertSee('關聯圖譜')
         ->assertSee('文件編號')

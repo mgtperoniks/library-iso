@@ -150,7 +150,7 @@ test('admin has global visibility and can create manual proposal without approva
         ->assertStatus(200)
         ->assertSee('PJM.QA.01')
         ->assertSee('PJM.PRD.01')
-        ->assertSee('Create Manual Proposal');
+        ->assertSee('Buat Usulan Hubungan');
 
     $this->actingAs($this->admin)
         ->post(route('relations.proposals.store'), [
@@ -264,4 +264,133 @@ test('search, filters, and pagination work without significant N+1 queries', fun
 
     // Bounded query count regardless of 25 rows (summary + count + main + eager loads + depts)
     expect($queryCount)->toBeLessThan(25);
+});
+
+test('three-category mapping covers all verified semantic roles and compatible relation types', function () {
+    $categories = \App\Enums\DocumentSemanticRole::uiCategories();
+    expect(array_column($categories, 'code'))->toBe(['REFERENSI', 'STRUKTUR', 'PROSES']);
+
+    $expected = [
+        'governs_document'       => ['STRUKTUR', 'references'],
+        'structural_parent_of'   => ['STRUKTUR', 'references'],
+        'uses_form'              => ['REFERENSI', 'references'],
+        'references_document'    => ['REFERENSI', 'references'],
+        'references_standard'    => ['REFERENSI', 'references'],
+        'uses_external_document' => ['REFERENSI', 'references'],
+        'supports_process'       => ['PROSES', 'references'],
+        'assigns_responsibility' => ['PROSES', 'references'],
+        'related_document'       => ['PROSES', 'related'],
+    ];
+
+    foreach ($expected as $roleValue => [$cat, $relType]) {
+        $role = \App\Enums\DocumentSemanticRole::from($roleValue);
+        expect($role->uiCategory())->toBe($cat)
+            ->and($role->compatibleRelationType())->toBe($relType);
+    }
+});
+
+test('exact regression: related + structural_parent_of is rejected at backend before approval', function () {
+    $proposal = DocumentRelationProposal::create([
+        'source_document_id'     => $this->docQa1->id,
+        'target_document_id'     => $this->docPrd1->id,
+        'proposed_relation_type' => 'related',
+        'origin'                 => 'legacy_import',
+        'status'                 => 'pending_review',
+        'evidence'               => 'Legacy link',
+        'rationale'              => 'Legacy import',
+    ]);
+
+    $res = $this->actingAs($this->mr)->post(route('relations.proposals.approve', $proposal->id), [
+        'relationship_category' => 'STRUKTUR',
+        'final_relation_type'   => 'related',
+        'final_semantic_role'   => 'structural_parent_of',
+        'review_note'           => 'Percobaan tidak kompatibel',
+    ]);
+
+    $res->assertRedirect();
+    $res->assertSessionHas('error');
+
+    expect($proposal->fresh()->status)->toBe('pending_review')
+        ->and(DocumentRelation::count())->toBe(0);
+});
+
+test('backend rejects category-role mismatch and empty semantic role when category is provided', function () {
+    $proposal = DocumentRelationProposal::create([
+        'source_document_id'     => $this->docQa1->id,
+        'target_document_id'     => $this->docPrd1->id,
+        'proposed_relation_type' => 'related',
+        'origin'                 => 'legacy_import',
+        'status'                 => 'pending_review',
+    ]);
+
+    // Empty semantic role when category is provided
+    $this->actingAs($this->mr)->post(route('relations.proposals.approve', $proposal->id), [
+        'relationship_category' => 'STRUKTUR',
+        'final_semantic_role'   => '',
+    ])->assertSessionHas('error');
+
+    // Category mismatch (REFERENSI + structural_parent_of)
+    $this->actingAs($this->mr)->post(route('relations.proposals.approve', $proposal->id), [
+        'relationship_category' => 'REFERENSI',
+        'final_semantic_role'   => 'structural_parent_of',
+        'final_relation_type'   => 'references',
+    ])->assertSessionHas('error');
+
+    expect($proposal->fresh()->status)->toBe('pending_review')
+        ->and(DocumentRelation::count())->toBe(0);
+});
+
+test('legacy proposal with related type can be approved cleanly via STRUKTUR + structural_parent_of', function () {
+    $proposal = DocumentRelationProposal::create([
+        'source_document_id'     => $this->docQa1->id,
+        'target_document_id'     => $this->docPrd1->id,
+        'proposed_relation_type' => 'related',
+        'origin'                 => 'legacy_import',
+        'status'                 => 'pending_review',
+        'evidence'               => 'Legacy URL',
+        'rationale'              => 'Imported from related_links',
+    ]);
+
+    // Show JSON flags legacy unmapped proposal
+    $this->actingAs($this->mr)
+        ->getJson(route('relations.proposals.show', $proposal->id))
+        ->assertOk()
+        ->assertJsonPath('is_unmapped', true)
+        ->assertJsonPath('ui_category', null);
+
+    // Approve using STRUKTUR + structural_parent_of (auto-deriving or sending references)
+    $this->actingAs($this->mr)->post(route('relations.proposals.approve', $proposal->id), [
+        'relationship_category' => 'STRUKTUR',
+        'final_semantic_role'   => 'structural_parent_of',
+        'review_note'           => 'Ditetapkan sebagai induk dokumen',
+    ])->assertSessionHas('success');
+
+    $official = DocumentRelation::firstOrFail();
+    expect($proposal->fresh()->status)->toBe('approved')
+        ->and($official->relation_type)->toBe('references')
+        ->and($official->semantic_role?->value)->toBe('structural_parent_of');
+});
+
+test('relationship review workspace displays Indonesian labels in Default Mode and Traditional Chinese in Mandarin Mode', function () {
+    // Default Mode (Bahasa Indonesia)
+    $this->actingAs($this->mr)
+        ->get(route('relations.proposals.index'))
+        ->assertOk()
+        ->assertSee('Workspace Review Hubungan Dokumen')
+        ->assertSee('Referensi Dokumen')
+        ->assertSee('Struktur Dokumen')
+        ->assertSee('Hubungan Proses')
+        ->assertSee('Dokumen induk dari')
+        ->assertSee('onCategoryChange');
+
+    // Mandarin Mode (zh_TW)
+    $this->actingAs($this->mr)
+        ->withSession(['ui_mode' => \App\Support\UiLocale::MODE_MANDARIN])
+        ->get(route('relations.proposals.index'))
+        ->assertOk()
+        ->assertSee('關聯審核工作區')
+        ->assertSee('文件引用')
+        ->assertSee('文件階層關係')
+        ->assertSee('流程關係')
+        ->assertSee('上層結構文件');
 });

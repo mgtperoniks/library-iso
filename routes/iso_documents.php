@@ -50,11 +50,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{category}',  [CategoryController::class, 'show'])->name('show');
     });
 
-    // Departments (read-only)
-    Route::prefix('departments')->name('departments.')->group(function () {
-        Route::get('/',               [DepartmentController::class, 'index'])->name('index');
-        Route::get('/{department}',   [DepartmentController::class, 'show'])->name('show');
-    });
+    // Departments are registered canonically in routes/web.php under auth middleware.
 
     // Queues, History, Audit
     Route::get('/approval-queue',   [ApprovalQueueController::class, 'index'])->name('approval.queue-legacy');

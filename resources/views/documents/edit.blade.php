@@ -102,7 +102,7 @@
         'action' => $action,
         'method' => $method,
         'document' => $document,
-        'departments' => $departments ?? \App\Models\Department::orderBy('code')->get(),
+        'departments' => $departments ?? \App\Models\Department::selectableFor($document->department_id ?? null),
         'categories' => $categories ?? (class_exists(\App\Models\Category::class) ? \App\Models\Category::orderBy('name')->get() : []),
         // optional flags
         'submitLabel' => $submitLabel,

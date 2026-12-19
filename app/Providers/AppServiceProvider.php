@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Department;
 use App\Models\DocumentRelation;
 use App\Models\DocumentRelationProposal;
+use App\Policies\DepartmentPolicy;
 use App\Policies\DocumentRelationPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -25,5 +27,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(DocumentRelationProposal::class, DocumentRelationPolicy::class);
         Gate::policy(DocumentRelation::class, DocumentRelationPolicy::class);
+        Gate::policy(Department::class, DepartmentPolicy::class);
     }
 }
